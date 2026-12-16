@@ -440,7 +440,8 @@ body {
                 "qtApp.setApplicationName('Vial+')",
                 "webmain.main(qtApp)",
                 "webmain.window.setWindowTitle('Vial+')",
-                "webmain.window.showMaximized()",
+                // Qt fills its canvas without painting desktop window chrome.
+                "webmain.window.showFullScreen()",
             ].join("\n");
             PThread.runningWorkers[0].postMessage({cmd: "py", payload});
         } catch (error) {
