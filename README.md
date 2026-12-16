@@ -39,5 +39,5 @@ The rotary encoder is included to demonstrate this editor on the sample layout.
 
 The demo layout is adapted from the
 [upstream Keyball61 VIA definition](https://github.com/Yowkees/keyball/blob/f78a2585a941d011d2dee94484c33fc85be3d453/qmk_firmware/keyboards/keyball/keyball61/via.json).
-Vial+ trackball controls follow the
+See the [demo layout license](src/demo/LICENSE). Vial+ trackball controls follow the
 [zmk-vial layout generator](https://github.com/tangbonze/zmk-vial/blob/64f7ce3c2a46e07ec91efad954a7e5155976a218/scripts/generate_ft_vial_keyboard.py).

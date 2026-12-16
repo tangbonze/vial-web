@@ -18,4 +18,5 @@ sed -e "s/@UNIQVER@/${runtime#main-}/g" \
   -e "s/@VIA_STACK_VER@/3bcf423c970300722a04113de1d20c901b177e42/g" \
   src/index.html > "$out/index.html"
 python3 src/demo/prepare.py "$out/keyball61-demo.lzma"
+cp src/demo/LICENSE "$out/keyball61-LICENSE.txt"
 touch "$out/.nojekyll"

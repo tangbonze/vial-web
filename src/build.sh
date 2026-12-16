@@ -87,6 +87,7 @@ emcc \
     -llzma \
     ../main.c
 python3 ../demo/prepare.py keyball61-demo.lzma
+cp ../demo/LICENSE keyball61-LICENSE.txt
 cp ../index.html .
 cat ../worker.js >> main-${UNIQVER}.worker.js
 sed -i 's+err("worker sent an unknown command+my_onmessage(e);return;err("worker sent an unknown command/+g' main-${UNIQVER}.js
