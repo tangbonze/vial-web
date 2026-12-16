@@ -6,7 +6,16 @@
     <title>Vial+ Web</title>
     <link rel="icon" href="icon.png" type="image/png">
 <style>
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
 body {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
     font-family: sans-serif;
     margin: 0;
     padding: 0;
@@ -14,9 +23,18 @@ body {
     color: #E7F0FC;
     overscroll-behavior-y: none;
 }
+#editor-viewport {
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
 #canvas {
+    display: block;
     width: 100%;
     height: 100%;
+    min-width: 800px;
+    min-height: 600px;
 }
 #startup {
     position: fixed;
@@ -32,6 +50,8 @@ body {
 }
 #startup_inner {
     max-width: min(440px, 90vw);
+    max-height: calc(100% - 24px);
+    overflow: auto;
     padding: 28px;
     box-sizing: border-box;
     background: #1E293B;
@@ -54,12 +74,13 @@ body {
 #startup a { color: #5AEBD7; }
 #status { color: #C8D5E6; font-size: 13px; margin: 12px 0 0; }
 #demo-bar {
+    grid-row: 1;
     box-sizing: border-box;
-    height: 48px;
+    min-height: 48px;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 16px;
+    padding: 8px 16px;
     background: #1E293B;
     border-bottom: 1px solid #34455c;
     font-size: 13px;
@@ -76,7 +97,6 @@ body {
     padding: 5px 9px;
     cursor: pointer;
 }
-#demo-bar:not([hidden]) + #canvas { height: calc(100vh - 48px); }
 @media (max-width: 700px) {
     #demo-bar span { display: none; }
     #demo-bar button { margin-left: auto; }
@@ -88,6 +108,10 @@ body {
     margin: 1em;
     color: #aaa;
     text-align: right;
+    pointer-events: none;
+}
+@media (max-height: 400px), (max-width: 450px) {
+    #version { display: none; }
 }
 #unlock {
     position: fixed;
@@ -110,7 +134,10 @@ body {
     color: white;
     padding: 1em;
     border-radius: 1em;
-    width: 30%;
+    box-sizing: border-box;
+    width: min(480px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    overflow: auto;
     text-align: center;
 }
 #error_msg {
@@ -147,7 +174,9 @@ body {
     <span>Changes last for this visit. In Matrix tester, press keys on your computer.</span>
     <button type="button" onclick="location.reload()">Exit demo</button>
 </aside>
-<canvas id="canvas" oncontextmenu="return false;" tabindex="-1"></canvas>
+<main id="editor-viewport" aria-label="Keyboard editor">
+    <canvas id="canvas" oncontextmenu="return false;" tabindex="-1"></canvas>
+</main>
 
 <script src="bluetooth.js"></script>
 <script src="demo.js"></script>
@@ -155,6 +184,17 @@ body {
     var Module = {};
     Module.canvas = document.getElementById("canvas");
     Module.qtCanvasElements = [Module.canvas];
+
+    // Qt WASM listens for window resize, including when only the canvas's
+    // container changes size (e.g. the demo bar becomes visible).
+    if (typeof ResizeObserver === "function") {
+        let resizeFrame = 0;
+        const canvasObserver = new ResizeObserver(() => {
+            cancelAnimationFrame(resizeFrame);
+            resizeFrame = requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+        });
+        canvasObserver.observe(Module.canvas);
+    }
 
     const usbButton = document.getElementById("startup_btn");
     const bluetoothButton = document.getElementById("bluetooth_btn");
@@ -230,8 +270,8 @@ body {
             var img = document.getElementById("unlock_img");
             img.src = url;
             img.style.width = Math.round(e.data.width / window.devicePixelRatio) + "px";
-            img.style.height = Math.round(e.data.height / window.devicePixelRatio) + "px";
-            document.getElementById("unlock_inner").style.minWidth = img.style.width;
+            img.style.maxWidth = "100%";
+            img.style.height = "auto";
             if (transport?.kind !== "demo") document.getElementById("unlock").style.display = "";
         } else if (e.data.cmd == "unlock_status") {
             var us = document.getElementById("unlock_status");
@@ -400,6 +440,7 @@ body {
                 "qtApp.setApplicationName('Vial+')",
                 "webmain.main(qtApp)",
                 "webmain.window.setWindowTitle('Vial+')",
+                "webmain.window.showMaximized()",
             ].join("\n");
             PThread.runningWorkers[0].postMessage({cmd: "py", payload});
         } catch (error) {
