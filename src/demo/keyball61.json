@@ -1,0 +1,626 @@
+{
+  "name": "Keyball61 Demo",
+  "vendorId": "0x5957",
+  "productId": "0x0100",
+  "matrix": {
+    "rows": 10,
+    "cols": 8
+  },
+  "lighting": "qmk_rgblight",
+  "layouts": {
+    "labels": [
+      [
+        "Ball availability",
+        "None",
+        "Right",
+        "Left",
+        "Dual"
+      ],
+      [
+        "Trackball Auto-Mouse Layer",
+        "Default",
+        "Off",
+        "Layer 1",
+        "Layer 2",
+        "Layer 3",
+        "Layer 4",
+        "Layer 5",
+        "Layer 6",
+        "Layer 7",
+        "Layer 8",
+        "Layer 9",
+        "Layer 10",
+        "Layer 11",
+        "Layer 12",
+        "Layer 13",
+        "Layer 14"
+      ],
+      [
+        "Trackball Scroll Layer",
+        "Default",
+        "Off",
+        "Layer 1",
+        "Layer 2",
+        "Layer 3",
+        "Layer 4",
+        "Layer 5",
+        "Layer 6",
+        "Layer 7",
+        "Layer 8",
+        "Layer 9",
+        "Layer 10",
+        "Layer 11",
+        "Layer 12",
+        "Layer 13",
+        "Layer 14"
+      ],
+      [
+        "Trackball Snipe Layer",
+        "Default",
+        "Off",
+        "Layer 1",
+        "Layer 2",
+        "Layer 3",
+        "Layer 4",
+        "Layer 5",
+        "Layer 6",
+        "Layer 7",
+        "Layer 8",
+        "Layer 9",
+        "Layer 10",
+        "Layer 11",
+        "Layer 12",
+        "Layer 13",
+        "Layer 14"
+      ],
+      [
+        "Trackball CPI",
+        "100% (Default)",
+        "50%",
+        "75%",
+        "125%",
+        "150%",
+        "200%",
+        "250%",
+        "300%"
+      ],
+      [
+        "Trackball Snipe",
+        "25% (Default)",
+        "12.5%",
+        "37.5%",
+        "50%"
+      ],
+      [
+        "Trackball Scroll Speed",
+        "Normal (1/16)",
+        "Slow (1/32)",
+        "Fast (1/8)",
+        "Very Fast (1/4)"
+      ],
+      [
+        "Trackball Auto-Mouse",
+        "Default (600ms)",
+        "Off",
+        "300ms",
+        "1000ms"
+      ],
+      "Trackball Invert X",
+      "Trackball Invert Y",
+      "Trackball Swap X/Y"
+    ],
+    "keymap": [
+      [
+        {
+          "x": 3
+        },
+        "0,4",
+        {
+          "x": 8.5
+        },
+        "5,4"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 4
+        },
+        "0,5",
+        {
+          "x": 6.5
+        },
+        "5,5"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 2
+        },
+        "0,2",
+        {
+          "x": 2
+        },
+        "0,6",
+        {
+          "x": 4.5
+        },
+        "5,6",
+        {
+          "x": 2
+        },
+        "5,2"
+      ],
+      [
+        {
+          "y": -0.65,
+          "c": "#aaaaaa"
+        },
+        "0,0",
+        {
+          "c": "#cccccc"
+        },
+        "0,1",
+        {
+          "x": 12.5
+        },
+        "5,1",
+        {
+          "c": "#aaaaaa"
+        },
+        "5,0"
+      ],
+      [
+        {
+          "y": -0.6,
+          "x": 3,
+          "c": "#cccccc"
+        },
+        "1,4",
+        {
+          "x": 8.5
+        },
+        "6,4"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 4
+        },
+        "1,5",
+        {
+          "x": 6.5
+        },
+        "6,5"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 2
+        },
+        "1,2",
+        {
+          "x": 2.0
+        },
+        "1,6",
+        {
+          "x": 4.5
+        },
+        "6,6",
+        {
+          "x": 2
+        },
+        "6,2"
+      ],
+      [
+        {
+          "y": -0.65,
+          "c": "#aaaaaa"
+        },
+        "1,0",
+        {
+          "c": "#cccccc"
+        },
+        "1,1",
+        {
+          "x": 12.5
+        },
+        "6,1",
+        {
+          "c": "#aaaaaa"
+        },
+        "6,0"
+      ],
+      [
+        {
+          "y": -0.6,
+          "x": 3,
+          "c": "#cccccc"
+        },
+        "2,4",
+        {
+          "x": 8.5
+        },
+        "7,4"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 4
+        },
+        "2,5",
+        {
+          "x": 6.5
+        },
+        "7,5"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 2
+        },
+        "2,2",
+        {
+          "x": 2
+        },
+        "2,6",
+        {
+          "x": 4.5
+        },
+        "7,6",
+        {
+          "x": 2
+        },
+        "7,2"
+      ],
+      [
+        {
+          "y": -0.65,
+          "c": "#aaaaaa"
+        },
+        "2,0",
+        {
+          "c": "#cccccc"
+        },
+        "2,1",
+        {
+          "x": 12.5
+        },
+        "7,1",
+        {
+          "c": "#aaaaaa"
+        },
+        "7,0"
+      ],
+      [
+        {
+          "y": -0.6,
+          "x": 3,
+          "c": "#cccccc"
+        },
+        "3,4",
+        {
+          "x": 8.5
+        },
+        "8,4"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 4
+        },
+        "3,5",
+        {
+          "x": 6.5
+        },
+        "8,5"
+      ],
+      [
+        {
+          "y": -0.875,
+          "x": 2
+        },
+        "3,2",
+        {
+          "x": 2
+        },
+        "3,6",
+        {
+          "x": 4.5
+        },
+        "8,6",
+        {
+          "x": 2
+        },
+        "8,2"
+      ],
+      [
+        {
+          "y": -0.85,
+          "x": 6,
+          "c": "#aaaaaa"
+        },
+        "3,7",
+        {
+          "x": 2.5
+        },
+        "8,7"
+      ],
+      [
+        {
+          "y": -0.8
+        },
+        "3,0",
+        {
+          "c": "#cccccc"
+        },
+        "3,1",
+        {
+          "x": 12.5
+        },
+        "8,1",
+        {
+          "c": "#aaaaaa"
+        },
+        "8,0"
+      ],
+      [
+        {
+          "y": -0.6,
+          "x": 3
+        },
+        "4,4\n\n\n0,0",
+        {
+          "x": 8.5
+        },
+        "9,4\n\n\n0,0"
+      ],
+      [
+        {
+          "y": -1.0,
+          "x": 3
+        },
+        "4,4\n\n\n0,1",
+        "\n\n\n0,2",
+        {
+          "x": 8.5
+        },
+        "9,4\n\n\n0,2"
+      ],
+      [
+        {
+          "y": -0.75,
+          "x": 2
+        },
+        "4,2\n\n\n0,0",
+        {
+          "x": 10.5
+        },
+        "9,2\n\n\n0,0"
+      ],
+      [
+        {
+          "y": -1.0,
+          "x": 2
+        },
+        "4,2\n\n\n0,1",
+        "\n\n\n0,2",
+        {
+          "x": 10.5
+        },
+        "9,2\n\n\n0,2"
+      ],
+      [
+        {
+          "y": -0.75,
+          "x": 4.3
+        },
+        "4,5\n\n\n0,0",
+        {
+          "x": 5.9
+        },
+        "9,5\n\n\n0,0"
+      ],
+      [
+        {
+          "y": -1.0,
+          "x": 4.3
+        },
+        "4,5\n\n\n0,1",
+        "\n\n\n0,2",
+        {
+          "x": 5.9
+        },
+        "9,5\n\n\n0,2"
+      ],
+      [
+        {
+          "y": -0.9
+        },
+        "4,0",
+        "4,1",
+        {
+          "x": 12.5
+        },
+        "9,1",
+        "9,0"
+      ],
+      [
+        {
+          "r": 10,
+          "rx": 5.35,
+          "ry": 5.5,
+          "y": -1.0
+        },
+        "4,6"
+      ],
+      [
+        {
+          "r": 20,
+          "rx": 6.4,
+          "ry": 5.7,
+          "y": -0.99,
+          "x": -0.03
+        },
+        "4,7"
+      ],
+      [
+        {
+          "r": -20,
+          "rx": 10.15,
+          "y": -1.0,
+          "x": -1.02
+        },
+        "9,7"
+      ],
+      [
+        {
+          "r": -10,
+          "rx": 11.15,
+          "ry": 5.5,
+          "y": -0.98,
+          "x": -1.0
+        },
+        "9,6"
+      ],
+      [
+        {
+          "r": 0,
+          "rx": 7.2,
+          "ry": 1.4,
+          "y": 0,
+          "w": 0.85
+        },
+        "0,1\n\n\n\n\n\n\n\n\ne"
+      ],
+      [
+        {
+          "y": 0.05,
+          "w": 0.85
+        },
+        "0,0\n\n\n\n\n\n\n\n\ne"
+      ]
+    ]
+  },
+  "customKeycodes": [
+    {
+      "name": "BT_SEL_0",
+      "title": "Bluetooth: profile 1",
+      "shortName": "BT 1"
+    },
+    {
+      "name": "BT_SEL_1",
+      "title": "Bluetooth: profile 2",
+      "shortName": "BT 2"
+    },
+    {
+      "name": "BT_SEL_2",
+      "title": "Bluetooth: profile 3",
+      "shortName": "BT 3"
+    },
+    {
+      "name": "BT_SEL_3",
+      "title": "Bluetooth: profile 4",
+      "shortName": "BT 4"
+    },
+    {
+      "name": "BT_SEL_4",
+      "title": "Bluetooth: profile 5",
+      "shortName": "BT 5"
+    },
+    {
+      "name": "BT_CLR",
+      "title": "Bluetooth: clear current profile",
+      "shortName": "BT CLR"
+    },
+    {
+      "name": "BT_CLR_ALL",
+      "title": "Bluetooth: clear all profiles",
+      "shortName": "BT CLR\nALL"
+    },
+    {
+      "name": "BT_NXT",
+      "title": "Bluetooth: next profile",
+      "shortName": "BT next"
+    },
+    {
+      "name": "BT_PRV",
+      "title": "Bluetooth: previous profile",
+      "shortName": "BT prev"
+    },
+    {
+      "name": "OUT_USB",
+      "title": "Send keys over USB",
+      "shortName": "USB"
+    },
+    {
+      "name": "OUT_BLE",
+      "title": "Send keys over Bluetooth",
+      "shortName": "BLE"
+    },
+    {
+      "name": "OUT_TOG",
+      "title": "Toggle USB / Bluetooth",
+      "shortName": "USB/\nBLE"
+    },
+    {
+      "name": "ZMK_OTHER",
+      "title": "ZMK function not editable in Vial (use ZMK Studio)",
+      "shortName": "ZMK"
+    },
+    {
+      "name": "TB_SCROLL",
+      "title": "Trackball: hold for scroll mode",
+      "shortName": "TB\nSCRL"
+    },
+    {
+      "name": "TB_SCROLL_TOG",
+      "title": "Trackball: toggle scroll mode",
+      "shortName": "TB\nSCRL T"
+    },
+    {
+      "name": "TB_SNIPE",
+      "title": "Trackball: hold for snipe (precision) mode",
+      "shortName": "TB\nSNIPE"
+    },
+    {
+      "name": "TB_SNIPE_TOG",
+      "title": "Trackball: toggle snipe mode",
+      "shortName": "TB\nSNIPE T"
+    },
+    {
+      "name": "TB_CPI_UP",
+      "title": "Trackball: increase CPI scale",
+      "shortName": "TB\nCPI +"
+    },
+    {
+      "name": "TB_CPI_DN",
+      "title": "Trackball: decrease CPI scale",
+      "shortName": "TB\nCPI -"
+    },
+    {
+      "name": "TB_CPI_RST",
+      "title": "Trackball: reset CPI scale to 100%",
+      "shortName": "TB\nCPI RST"
+    },
+    {
+      "name": "TB_INV_X",
+      "title": "Trackball: toggle invert X",
+      "shortName": "TB\nINV X"
+    },
+    {
+      "name": "TB_INV_Y",
+      "title": "Trackball: toggle invert Y",
+      "shortName": "TB\nINV Y"
+    },
+    {
+      "name": "TB_SWAP_XY",
+      "title": "Trackball: toggle swap X/Y",
+      "shortName": "TB\nSWAP"
+    },
+    {
+      "name": "TB_AM_TOG",
+      "title": "Trackball: toggle Auto-Mouse layer",
+      "shortName": "TB\nAM TOG"
+    }
+  ]
+}

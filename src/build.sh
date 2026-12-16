@@ -15,7 +15,7 @@ WEB_VER=$(git rev-parse HEAD)
 VIA_STACK_VER=$(cd ../../via-keymap-precompiled/ && git rev-parse HEAD)
 UNIQVER=$(echo ${VIAL_VER} ${WEB_VER} ${VIA_STACK_VER} | sha256sum | awk '{print $1}')
 
-cp ../{icon.png,bluetooth.js,isolation-worker.js} .
+cp ../{icon.png,bluetooth.js,demo.js,isolation-worker.js} .
 cp -r ../../deps/cpython/builddir/emscripten-browser/usr .
 cp ../../via-keymap-precompiled/via_keyboard_stack.json usr/local/via_keyboards.json
 cp ../../vial-gui/src/main/resources/base/qmk_settings.json usr/local
@@ -86,6 +86,7 @@ emcc \
     -L ../../deps/xz-${XZ_VER}/prefix/lib/ \
     -llzma \
     ../main.c
+python3 ../demo/prepare.py keyball61-demo.lzma
 cp ../index.html .
 cat ../worker.js >> main-${UNIQVER}.worker.js
 sed -i 's+err("worker sent an unknown command+my_onmessage(e);return;err("worker sent an unknown command/+g' main-${UNIQVER}.js

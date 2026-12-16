@@ -53,6 +53,34 @@ body {
 #startup button:disabled { opacity: .45; cursor: default; }
 #startup a { color: #5AEBD7; }
 #status { color: #C8D5E6; font-size: 13px; margin: 12px 0 0; }
+#demo-bar {
+    box-sizing: border-box;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    background: #1E293B;
+    border-bottom: 1px solid #34455c;
+    font-size: 13px;
+}
+#demo-bar[hidden] { display: none; }
+#demo-bar strong { color: #2DD4BF; }
+#demo-bar span { flex: 1; }
+#demo-bar button {
+    white-space: nowrap;
+    color: #E7F0FC;
+    background: transparent;
+    border: 1px solid #63758d;
+    border-radius: 5px;
+    padding: 5px 9px;
+    cursor: pointer;
+}
+#demo-bar:not([hidden]) + #canvas { height: calc(100vh - 48px); }
+@media (max-width: 700px) {
+    #demo-bar span { display: none; }
+    #demo-bar button { margin-left: auto; }
+}
 #version {
     position: absolute;
     right: 0;
@@ -97,6 +125,7 @@ body {
         <h1>Vial+</h1>
         <button id="startup_btn" type="button" class="usb" onclick="connect('usb')" disabled>Connect USB</button>
         <button id="bluetooth_btn" type="button" onclick="connect('ble')" disabled>Connect Bluetooth</button>
+        <button id="demo_btn" type="button" class="usb" onclick="connect('demo')" disabled>Try Keyball61 Demo</button>
         <p id="status" role="status">Loading the keyboard editor…</p>
         <p id="error_msg" role="alert" hidden></p>
     </div>
@@ -113,9 +142,15 @@ body {
     </div>
 </div>
 
+<aside id="demo-bar" hidden aria-label="Demo mode">
+    <strong>Keyball61 Demo</strong>
+    <span>Changes last for this visit. In Matrix tester, press keys on your computer.</span>
+    <button type="button" onclick="location.reload()">Exit demo</button>
+</aside>
 <canvas id="canvas" oncontextmenu="return false;" tabindex="-1"></canvas>
 
 <script src="bluetooth.js"></script>
+<script src="demo.js"></script>
 <script>
     var Module = {};
     Module.canvas = document.getElementById("canvas");
@@ -123,6 +158,7 @@ body {
 
     const usbButton = document.getElementById("startup_btn");
     const bluetoothButton = document.getElementById("bluetooth_btn");
+    const demoButton = document.getElementById("demo_btn");
     const status = document.getElementById("status");
     const errorMessage = document.getElementById("error_msg");
     let transport;
@@ -134,6 +170,7 @@ body {
     function updateButtons() {
         usbButton.disabled = !editorReady || connecting || editorStarted || !navigator.hid;
         bluetoothButton.disabled = !editorReady || connecting || editorStarted || !navigator.bluetooth;
+        demoButton.disabled = !editorReady || connecting || editorStarted;
     }
 
     function showError(message) {
@@ -195,7 +232,7 @@ body {
             img.style.width = Math.round(e.data.width / window.devicePixelRatio) + "px";
             img.style.height = Math.round(e.data.height / window.devicePixelRatio) + "px";
             document.getElementById("unlock_inner").style.minWidth = img.style.width;
-            document.getElementById("unlock").style.display = "";
+            if (transport?.kind !== "demo") document.getElementById("unlock").style.display = "";
         } else if (e.data.cmd == "unlock_status") {
             var us = document.getElementById("unlock_status");
             us.max = Math.max(us.max, e.data.data);
@@ -208,8 +245,8 @@ body {
             editorReady = true;
             updateButtons();
             status.textContent = navigator.bluetooth
-                ? "Choose how to connect your keyboard."
-                : "Web Bluetooth is unavailable in this browser. Use USB or the desktop app.";
+                ? "Connect a keyboard or open the hardware-free demo."
+                : "Try the demo here. For Bluetooth, use a supported browser or the desktop app.";
         } else if (e.data.cmd == "load_layout") {
             loadLayout();
         } else if (e.data.cmd == "save_layout") {
@@ -322,13 +359,21 @@ body {
                     disconnected();
                 });
                 transport.kind = "ble";
+            } else if (kind === "demo") {
+                const response = await fetch("keyball61-demo.lzma");
+                if (!response.ok) throw new Error("Could not load the Keyball61 demo. Try again.");
+                transport = KeyballDemo.create(new Uint8Array(await response.arrayBuffer()));
+                document.getElementById("demo-bar").hidden = false;
+                window.addEventListener("keydown", (event) => transport.matrixKey(event.code, true));
+                window.addEventListener("keyup", (event) => transport.matrixKey(event.code, false));
+                window.addEventListener("blur", () => transport.releaseKeys());
             } else {
                 transport = await connectUSB();
             }
             if (!transport) return;
 
             const desc = {
-                path: kind === "usb" ? "/webhid" : "/webbluetooth",
+                path: {usb: "/webhid", ble: "/webbluetooth", demo: "/keyball61-demo"}[kind],
                 vendor_id: transport.vendorId || 0,
                 product_id: transport.productId || 0,
                 serial_number: "", release_number: 1, manufacturer_string: "",
@@ -368,9 +413,6 @@ body {
     async function startRuntime() {
         if (!HTMLCanvasElement.prototype.transferControlToOffscreen) {
             throw new Error("This browser does not support OffscreenCanvas. Use Chrome or Edge.");
-        }
-        if (!navigator.hid && !navigator.bluetooth) {
-            throw new Error("This browser does not expose WebHID or Web Bluetooth. Use Chrome or Edge.");
         }
         if (!window.crossOriginIsolated) {
             if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
