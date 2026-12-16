@@ -114,32 +114,38 @@ body {
     #version { display: none; }
 }
 #unlock {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 100;
-    background-color: rgba(0, 0, 0, 0.5);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-#unlock_status {
-    width: 90%;
-    height: 2em;
-}
-#unlock_inner {
-    background-color: #1E293B;
-    color: white;
-    padding: 1em;
-    border-radius: 1em;
     box-sizing: border-box;
     width: min(480px, calc(100% - 24px));
     max-height: calc(100% - 24px);
     overflow: auto;
-    text-align: center;
+    color: #E7F0FC;
+    background: #1E293B;
+    border: 1px solid #63758d;
+    border-radius: 10px;
+    padding: 0;
 }
+#unlock::backdrop { background: rgba(0, 0, 0, .55); }
+#unlock header, #unlock footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+}
+#unlock header { border-bottom: 1px solid #34455c; }
+#unlock footer { justify-content: flex-end; }
+#unlock h2 { margin: 0; font-size: 16px; }
+#unlock button {
+    color: inherit;
+    background: transparent;
+    border: 1px solid #63758d;
+    border-radius: 5px;
+    padding: 5px 9px;
+    cursor: pointer;
+}
+#unlock_close { font-size: 18px; line-height: 1; }
+#unlock_status { width: 90%; height: 2em; }
+#unlock_inner { padding: 0 16px; text-align: center; }
 #error_msg {
     color: #fda4af;
 }
@@ -159,15 +165,18 @@ body {
     <div id="version">Vial: @VIAL_VER@<br>Web: @WEB_VER@<br>Support: @VIA_STACK_VER@</div>
 </div>
 
-<div id="unlock" style="display:none">
+<dialog id="unlock" aria-labelledby="unlock_title">
+    <header>
+        <h2 id="unlock_title">Unlock keyboard</h2>
+        <button id="unlock_close" type="button" aria-label="Close unlock dialog">×</button>
+    </header>
     <div id="unlock_inner">
-        <p>Unlock the keyboard to proceed.</p>
-        <p>Select Security → Lock when you finish.</p>
-        <p>Press and hold the following keys until the progress bar below fills up:</p>
-        <p><img id="unlock_img"></p>
-        <p><progress id="unlock_status" value="0" max="1"></progress></p>
+        <p>Press and hold the highlighted keys until the progress bar fills up.</p>
+        <p><img id="unlock_img" alt="Key positions to hold"></p>
+        <p><progress id="unlock_status" aria-label="Unlock progress" value="0" max="1"></progress></p>
     </div>
-</div>
+    <footer><button id="unlock_cancel" type="button">Cancel</button></footer>
+</dialog>
 
 <aside id="demo-bar" hidden aria-label="Demo mode">
     <strong>Keyball61 Demo</strong>
@@ -206,6 +215,31 @@ body {
     let editorReady = false;
     let connecting = false;
     let usbPending;
+    const unlockDialog = document.getElementById("unlock");
+    const unlockImage = document.getElementById("unlock_img");
+    let cancelUnlockPending = false;
+    let unlockImageUrl;
+
+    function hideUnlock() {
+        unlockDialog.close();
+        if (unlockImageUrl) {
+            URL.revokeObjectURL(unlockImageUrl);
+            unlockImageUrl = undefined;
+            unlockImage.removeAttribute("src");
+        }
+    }
+
+    function cancelUnlock() {
+        cancelUnlockPending = true;
+        hideUnlock();
+    }
+
+    document.getElementById("unlock_close").addEventListener("click", cancelUnlock);
+    document.getElementById("unlock_cancel").addEventListener("click", cancelUnlock);
+    unlockDialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        cancelUnlock();
+    });
 
     function updateButtons() {
         usbButton.disabled = !editorReady || connecting || editorStarted || !navigator.hid;
@@ -220,7 +254,7 @@ body {
 
     function disconnected() {
         usbPending?.reject(new Error("USB keyboard disconnected."));
-        document.getElementById("unlock").style.display = "none";
+        hideUnlock();
         document.getElementById("startup").style.display = "";
         if (editorStarted) {
             status.textContent = "Keyboard disconnected.";
@@ -238,7 +272,18 @@ body {
     async function replyToEditor(data) {
         try {
             if (!transport) throw new Error("No keyboard connected.");
-            const reply = await transport.exchange(new Uint8Array(data));
+            const packet = new Uint8Array(data);
+            const unlockPoll = packet[0] === 0xfe && packet[1] === 0x07;
+            let reply;
+            if (!unlockPoll || !cancelUnlockPending) reply = await transport.exchange(packet);
+            if (unlockPoll && cancelUnlockPending) {
+                // The WASM worker is waiting for this poll. End it after the device receives Lock.
+                const lock = new Uint8Array(32);
+                lock.set([0xfe, 0x08]);
+                await transport.exchange(lock);
+                cancelUnlockPending = false;
+                reply = new Uint8Array(32);
+            }
             const ptr = _malloc(32);
             try {
                 reply.forEach((value, index) => setValue(ptr + index, value, "i8"));
@@ -261,24 +306,24 @@ body {
         if (e.data.cmd == "write_device") {
             replyToEditor(e.data.data);
         } else if (e.data.cmd == "unlock_start") {
-            var u8 = new Uint8Array(e.data.data);
-            var blob = new Blob([u8], {'type': 'image/png'});
-            var url = URL.createObjectURL(blob);
-            var us = document.getElementById("unlock_status");
-            us.max = 1;
-            us.value = 0;
-            var img = document.getElementById("unlock_img");
-            img.src = url;
-            img.style.width = Math.round(e.data.width / window.devicePixelRatio) + "px";
-            img.style.maxWidth = "100%";
-            img.style.height = "auto";
-            if (transport?.kind !== "demo") document.getElementById("unlock").style.display = "";
+            hideUnlock();
+            cancelUnlockPending = false;
+            if (transport?.kind === "demo") return;
+            unlockImageUrl = URL.createObjectURL(new Blob([new Uint8Array(e.data.data)], {type: "image/png"}));
+            const progress = document.getElementById("unlock_status");
+            progress.max = 1;
+            progress.value = 0;
+            unlockImage.src = unlockImageUrl;
+            unlockImage.style.width = Math.round(e.data.width / window.devicePixelRatio) + "px";
+            unlockImage.style.maxWidth = "100%";
+            unlockImage.style.height = "auto";
+            unlockDialog.showModal();
         } else if (e.data.cmd == "unlock_status") {
             var us = document.getElementById("unlock_status");
             us.max = Math.max(us.max, e.data.data);
             us.value = us.max - e.data.data;
         } else if (e.data.cmd == "unlock_done") {
-            document.getElementById("unlock").style.display = "none";
+            hideUnlock();
         } else if (e.data.cmd == "notify_ready") {
             if (transport) document.getElementById("startup").style.display = "none";
         } else if (e.data.cmd == "notify_alive") {
@@ -430,7 +475,27 @@ body {
                 BrightText: "#FDA4AF",
             };
             const payload = [
-                "import webmain, themes",
+                "import webmain, themes, vialglue",
+                "from unlocker import Unlocker",
+                "def vial_web_unlock_poll(dialog):",
+                "    try:",
+                "        data = dialog.keyboard.unlock_poll()",
+                "    except (OSError, RuntimeError, ValueError):",
+                "        data = bytes(3)",
+                "    if not data[0] and not data[1]:",
+                "        dialog.timer.stop()",
+                "        vialglue.unlock_done()",
+                "        dialog.reject()",
+                "        return",
+                "    counter = data[2]",
+                "    dialog.progress.setMaximum(max(dialog.progress.maximum(), counter))",
+                "    dialog.progress.setValue(dialog.progress.maximum() - counter)",
+                "    vialglue.unlock_status(counter)",
+                "    if data[0] == 1:",
+                "        dialog.timer.stop()",
+                "        vialglue.unlock_done()",
+                "        dialog.accept()",
+                "Unlocker.unlock_poller = vial_web_unlock_poll",
                 "from PyQt5.QtGui import QPalette, QColor",
                 "vial_plus_palette = QPalette(themes.palettes['Dark'])",
                 "for role, color in " + JSON.stringify(palette) + ".items():",
