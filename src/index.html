@@ -1,12 +1,17 @@
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Vial Web</title>
-    <link rel="icon" href="/icon.png" type="image/png">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vial+ Web</title>
+    <link rel="icon" href="icon.png" type="image/png">
 <style>
 body {
     font-family: sans-serif;
     margin: 0;
     padding: 0;
-    background-color: #ccc;
+    background-color: #0F172A;
+    color: #E7F0FC;
     overscroll-behavior-y: none;
 }
 #canvas {
@@ -25,10 +30,29 @@ body {
     align-items: center;
     text-align: center;
 }
-#startup_btn {
-    font-size: 250%;
-    padding: 1em;
+#startup_inner {
+    max-width: min(440px, 90vw);
+    padding: 28px;
+    box-sizing: border-box;
+    background: #1E293B;
+    border: 1px solid #34455c;
+    border-radius: 14px;
 }
+#startup_inner h1 { margin: 0 0 20px; font-size: 36px; letter-spacing: -.04em; }
+#startup button {
+    font: 600 15px system-ui, sans-serif;
+    border: 1px solid #2DD4BF;
+    background: #2DD4BF;
+    color: #092622;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 4px;
+    cursor: pointer;
+}
+#startup button.usb { background: transparent; color: #E7F0FC; border-color: #63758d; }
+#startup button:disabled { opacity: .45; cursor: default; }
+#startup a { color: #5AEBD7; }
+#status { color: #C8D5E6; font-size: 13px; margin: 12px 0 0; }
 #version {
     position: absolute;
     right: 0;
@@ -54,7 +78,7 @@ body {
     height: 2em;
 }
 #unlock_inner {
-    background-color: #454545;
+    background-color: #1E293B;
     color: white;
     padding: 1em;
     border-radius: 1em;
@@ -62,7 +86,7 @@ body {
     text-align: center;
 }
 #error_msg {
-    color: red;
+    color: #fda4af;
 }
 </style>
 </head>
@@ -70,21 +94,19 @@ body {
 
 <div id="startup">
     <div id="startup_inner">
-        <input id="startup_btn" type="button" onclick="connect()" value="Start Vial" disabled="true" /><br>
-        <div id="error" style="display:none">
-            <p id="error_msg"></p>
-            <p>You can check web browser support at <a href="https://caniuse.com/webhid" target="_blank">caniuse.com</a>.<br>
-                Latest versions of Chrome, Chromium or Edge are recommended to use Vial Web.<br>
-                You can also download the standalone Vial application from <a href="https://get.vial.today/" target="_blank">get.vial.today</a>.</p>
-        </div>
+        <h1>Vial+</h1>
+        <button id="startup_btn" type="button" class="usb" onclick="connect('usb')" disabled>Connect USB</button>
+        <button id="bluetooth_btn" type="button" onclick="connect('ble')" disabled>Connect Bluetooth</button>
+        <p id="status" role="status">Loading the keyboard editor…</p>
+        <p id="error_msg" role="alert" hidden></p>
     </div>
     <div id="version">Vial: @VIAL_VER@<br>Web: @WEB_VER@<br>Support: @VIA_STACK_VER@</div>
 </div>
 
 <div id="unlock" style="display:none">
     <div id="unlock_inner">
-        <p>In order to proceed, the keyboard must be set into unlocked mode. You should only perform this operation on computers that you trust.</p>
-        <p>To exit this mode, you will need to replug the keyboard or select Security->Lock from the menu.</p>
+        <p>Unlock the keyboard to proceed.</p>
+        <p>Select Security → Lock when you finish.</p>
         <p>Press and hold the following keys until the progress bar below fills up:</p>
         <p><img id="unlock_img"></p>
         <p><progress id="unlock_status" value="0" max="1"></progress></p>
@@ -93,20 +115,74 @@ body {
 
 <canvas id="canvas" oncontextmenu="return false;" tabindex="-1"></canvas>
 
+<script src="bluetooth.js"></script>
 <script>
     var Module = {};
     Module.canvas = document.getElementById("canvas");
     Module.qtCanvasElements = [Module.canvas];
 
-    function read_timeout() {
-        console.log("device read timed out!");
-        _vialglue_set_response_error();
+    const usbButton = document.getElementById("startup_btn");
+    const bluetoothButton = document.getElementById("bluetooth_btn");
+    const status = document.getElementById("status");
+    const errorMessage = document.getElementById("error_msg");
+    let transport;
+    let editorStarted = false;
+    let editorReady = false;
+    let connecting = false;
+    let usbPending;
+
+    function updateButtons() {
+        usbButton.disabled = !editorReady || connecting || editorStarted || !navigator.hid;
+        bluetoothButton.disabled = !editorReady || connecting || editorStarted || !navigator.bluetooth;
+    }
+
+    function showError(message) {
+        errorMessage.hidden = !message;
+        errorMessage.textContent = message;
+    }
+
+    function disconnected() {
+        usbPending?.reject(new Error("USB keyboard disconnected."));
+        document.getElementById("unlock").style.display = "none";
+        document.getElementById("startup").style.display = "";
+        if (editorStarted) {
+            status.textContent = "Keyboard disconnected.";
+            showError("");
+            const reload = document.createElement("button");
+            reload.textContent = "Reconnect";
+            reload.onclick = () => location.reload();
+            if (!document.getElementById("reconnect_btn")) {
+                reload.id = "reconnect_btn";
+                status.after(reload);
+            }
+        }
+    }
+
+    async function replyToEditor(data) {
+        try {
+            if (!transport) throw new Error("No keyboard connected.");
+            const reply = await transport.exchange(new Uint8Array(data));
+            const ptr = _malloc(32);
+            try {
+                reply.forEach((value, index) => setValue(ptr + index, value, "i8"));
+                _vialglue_set_response(ptr);
+            } finally {
+                _free(ptr);
+            }
+        } catch (error) {
+            _vialglue_set_response_error();
+            if (transport?.kind === "ble") {
+                transport.close();
+                transport = undefined;
+                disconnected();
+                showError(error.message);
+            }
+        }
     }
 
     function my_onmessage(e) {
         if (e.data.cmd == "write_device") {
-            g_device.sendReport(0, new Uint8Array(e.data.data));
-            g_read_timeout = setTimeout(read_timeout, 500);
+            replyToEditor(e.data.data);
         } else if (e.data.cmd == "unlock_start") {
             var u8 = new Uint8Array(e.data.data);
             var blob = new Blob([u8], {'type': 'image/png'});
@@ -127,10 +203,13 @@ body {
         } else if (e.data.cmd == "unlock_done") {
             document.getElementById("unlock").style.display = "none";
         } else if (e.data.cmd == "notify_ready") {
-            clearInterval(g_animation);
-            document.getElementById("startup").style.display = "none";
+            if (transport) document.getElementById("startup").style.display = "none";
         } else if (e.data.cmd == "notify_alive") {
-            document.getElementById("startup_btn").disabled = false;
+            editorReady = true;
+            updateButtons();
+            status.textContent = navigator.bluetooth
+                ? "Choose how to connect your keyboard."
+                : "Web Bluetooth is unavailable in this browser. Use USB or the desktop app.";
         } else if (e.data.cmd == "load_layout") {
             loadLayout();
         } else if (e.data.cmd == "save_layout") {
@@ -198,73 +277,118 @@ body {
         }
     }
 
-    async function connect() {
-        var btn = document.getElementById("startup_btn");
+    async function connectUSB() {
+        const [device] = await navigator.hid.requestDevice({filters: [{usagePage: 0xFF60, usage: 0x61}]});
+        if (!device) return;
+        await device.open();
+        device.addEventListener("inputreport", (event) => {
+            if (usbPending && event.data.byteLength === 32) {
+                usbPending.resolve(new Uint8Array(event.data.buffer, event.data.byteOffset, 32));
+            }
+        });
+        navigator.hid.addEventListener("disconnect", (event) => {
+            if (event.device === device) disconnected();
+        });
+        return {
+            kind: "usb", name: device.productName, vendorId: device.vendorId, productId: device.productId,
+            async exchange(message) {
+                let timer;
+                const reply = new Promise((resolve, reject) => {
+                    usbPending = {resolve, reject};
+                    timer = setTimeout(() => reject(new Error("USB request timed out.")), 500);
+                });
+                try {
+                    const [, response] = await Promise.all([device.sendReport(0, message), reply]);
+                    return response;
+                } finally {
+                    clearTimeout(timer);
+                    usbPending = undefined;
+                }
+            },
+        };
+    }
 
-        btn.disabled = true;
-        btn.value = "Requesting device list...";
-        devices = await navigator.hid.requestDevice({filters: [{usagePage: 0xFF60, usage: 0x61}]});
-        if (devices.length != 1) {
-            btn.value = "Start Vial";
-            btn.disabled = false;
+    async function connect(kind) {
+        if (connecting || editorStarted) return;
+        connecting = true;
+        updateButtons();
+        showError("");
+        try {
+            if (kind === "ble") {
+                const options = {acceptAllDevices: true, optionalServices: [VialBluetooth.SERVICE]};
+                const device = await navigator.bluetooth.requestDevice(options);
+                transport = await VialBluetooth.open(device, () => {
+                    transport = undefined;
+                    disconnected();
+                });
+                transport.kind = "ble";
+            } else {
+                transport = await connectUSB();
+            }
+            if (!transport) return;
+
+            const desc = {
+                path: kind === "usb" ? "/webhid" : "/webbluetooth",
+                vendor_id: transport.vendorId || 0,
+                product_id: transport.productId || 0,
+                serial_number: "", release_number: 1, manufacturer_string: "",
+                product_string: transport.name, usage_page: 65376, usage: 97, interface_number: 1,
+            };
+            _vialglue_set_device_desc(allocateUTF8(JSON.stringify(desc)));
+            editorStarted = true;
+            status.textContent = "Reading keyboard layout…";
+            const palette = {
+                Window: "#0F172A", Base: "#0B1220", AlternateBase: "#1E293B",
+                Button: "#1E293B", Highlight: "#2DD4BF", HighlightedText: "#092622",
+                Text: "#E7F0FC", WindowText: "#E7F0FC", ButtonText: "#E7F0FC",
+                Link: "#2DD4BF", ToolTipBase: "#1E293B", ToolTipText: "#E7F0FC",
+                BrightText: "#FDA4AF",
+            };
+            const payload = [
+                "import webmain, themes",
+                "from PyQt5.QtGui import QPalette, QColor",
+                "vial_plus_palette = QPalette(themes.palettes['Dark'])",
+                "for role, color in " + JSON.stringify(palette) + ".items():",
+                "    vial_plus_palette.setColor(getattr(QPalette, role), QColor(color))",
+                "themes.palettes['Vial+'] = vial_plus_palette",
+                "webmain.MainWindow.get_theme = lambda self: 'Vial+'",
+                "qtApp.setApplicationName('Vial+')",
+                "webmain.main(qtApp)",
+                "webmain.window.setWindowTitle('Vial+')",
+            ].join("\n");
+            PThread.runningWorkers[0].postMessage({cmd: "py", payload});
+        } catch (error) {
+            if (error.name !== "NotFoundError") showError(error.message);
+        } finally {
+            connecting = false;
+            updateButtons();
+        }
+    }
+
+    async function startRuntime() {
+        if (!HTMLCanvasElement.prototype.transferControlToOffscreen) {
+            throw new Error("This browser does not support OffscreenCanvas. Use Chrome or Edge.");
+        }
+        if (!navigator.hid && !navigator.bluetooth) {
+            throw new Error("This browser does not expose WebHID or Web Bluetooth. Use Chrome or Edge.");
+        }
+        if (!window.crossOriginIsolated) {
+            if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
+                throw new Error("The keyboard editor could not start with cross-origin isolation.");
+            }
+            navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {once: true});
+            await navigator.serviceWorker.register("./isolation-worker.js");
             return;
         }
-        btn.value = "Connecting to the device...";
-        await devices[0].open();
-        devices[0].oninputreport = function(ev) {
-            clearTimeout(g_read_timeout);
-            var ptr = _malloc(32);
-            for (var i = 0; i < 32; ++i) {
-                setValue(ptr + i, ev.data.getUint8(i), "i8");
-            }
-            _vialglue_set_response(ptr);
-            _free(ptr);
-        }
-
-        g_device = devices[0];
-        var device_desc = {
-            path: "/webhid",
-            vendor_id: g_device.vendorId,
-            product_id: g_device.productId,
-            serial_number: "",
-            release_number: 1,
-            manufacturer_string: "",
-            product_string: g_device.productName,
-            usage_page: 65376,
-            usage: 97,
-            interface_number: 1
-        };
-        _vialglue_set_device_desc(allocateUTF8(JSON.stringify(device_desc)));
-
-        btn.value = "Starting up....";
-        PThread.runningWorkers[0].postMessage({cmd: "py", payload: "import webmain;webmain.main(qtApp)"});
-
-        g_animation = setInterval(update_animation, 500);
-        g_animation_counter = 0;
+        const runtime = document.createElement("script");
+        runtime.src = "main-@UNIQVER@.js";
+        runtime.onerror = () => showError("Could not load the keyboard editor. Reload to try again.");
+        document.body.append(runtime);
     }
 
-    function update_animation() {
-        g_animation_counter = (g_animation_counter + 1) % 5;
-        document.getElementById("startup_btn").value = "Starting up" + ".".repeat(g_animation_counter + 1);
-    }
-
-    function show_error(e) {
-        document.getElementById("startup_btn").style.display = "none";
-        document.getElementById("error").style.display = "";
-        document.getElementById("error_msg").innerHTML = e;
-    }
-
-    if (!("hid" in navigator)) {
-        show_error("Your web browser does not support WebHID");
-    } else if (!HTMLCanvasElement.prototype.transferControlToOffscreen) {
-        show_error("Your web browser does not support OffscreenCanvas");
-    }
-
-    window.onerror = function(message, source, lineno, colno, error) {
-        alert(message);
-    };
+    startRuntime().catch((error) => showError(error.message));
 </script>
 
-<script src="main-@UNIQVER@.js"></script>
-
 </body>
+
+</html>
